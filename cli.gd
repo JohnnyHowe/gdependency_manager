@@ -1,6 +1,7 @@
 ## CLI entry point to system.
 extends "./src/common/cli_handler.gd"
 
+const Clear = preload("./src/actions/clear.gd")
 const Inspect = preload("./src/actions/inspect.gd")
 const List = preload("./src/actions/list.gd")
 const Resolve = preload("./src/actions/resolve.gd")
@@ -9,6 +10,7 @@ const Retrieve = preload("./src/actions/retrieve.gd")
 
 func get_actions() -> Dictionary:
     return {
+        "clear": Clear.clear,
         "inspect": _inspect,
         "list_dependencies": _list_dependencies,
         "list_manifests": func(): print("\n".join(List.list_manifests())),
