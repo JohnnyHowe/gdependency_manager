@@ -3,12 +3,12 @@ const Inspect := preload("./inspect.gd")
 const Configuration := preload("../../configuration.gd")
 
 
-static func list_dependencies() -> Array[Dependency]:
+static func list_dependencies() -> Variant:
     var result :Array[Dependency] = []
     for path in list_manifests():
         var dependencies := Inspect.inspect(path)
         if not dependencies is Array:
-            continue
+            return null
         result.append_array(dependencies)
     return result
 
@@ -21,7 +21,7 @@ static func list_manifests() -> Array[String]:
 
     for dir in Configuration.ADDON_FOLDERS:
 
-        if not DirAccess.dir_exists_absolute(Configuration.RESOLVED_DESTINATION):
+        if not DirAccess.dir_exists_absolute(dir):
             continue
 
         for addon in DirAccess.get_directories_at(dir):

@@ -36,31 +36,37 @@ class DependencyFillStatus:
         return get_next_unfilled() == null
 
 
-static func resolve() -> void:
+static func resolve() -> Error:
     var fill_status := DependencyFillStatus.new()
 
     fill_status.add_filled_array(List.list_found())
-    fill_status.add_required_array(List.list_dependencies())
+    var required: Variant = List.list_dependencies()
+    if required == null:
+        return ERR_INVALID_DATA
+    fill_status.add_required_array(required)
 
     for i in range(Configuration.MAX_RESOLVE_ITERATIONS):
         var dependency := fill_status.get_next_unfilled()
         if dependency == null:
-            return
+            return OK
 
         var err := Retrieve.retrieve(dependency.id, dependency.url)
         if err != OK:
-            push_error("Failed to retrieve %s. %s" % [dependency.id, error_string(err)])
-            return
+            return err
 
         fill_status.add_filled(dependency.id)
         var folder := Configuration.RESOLVED_DESTINATION.path_join(dependency.id)
         var manifest_path := folder.path_join(Configuration.MANIFEST_FILE_NAME)
-        var dependencies: Variant = Inspect.inspect(manifest_path)
-        if dependencies is Array:
+        if FileAccess.file_exists(manifest_path):
+            var dependencies: Variant = Inspect.inspect(manifest_path)
+            if dependencies == null:
+                return ERR_INVALID_DATA
             fill_status.add_required_array(dependencies)
 
     if not fill_status.is_empty():
-        push_error("Dependencies remain unresolved after %d iterations." % Configuration.MAX_RESOLVE_ITERATIONS)
+        printerr("Error: ", 'Reached the limit of %d downloads. Next unresolved dependency is "%s". Run resolve again to continue.' % [Configuration.MAX_RESOLVE_ITERATIONS, fill_status.get_next_unfilled().id])
+        return ERR_BUSY
+    return OK
 
 
 static func _dependency_array_to_dictionary(array: Array[Dependency]) -> Dictionary[StringName, Dependency]:

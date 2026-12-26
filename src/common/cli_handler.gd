@@ -8,49 +8,45 @@ extends SceneTree
 func get_actions() -> Dictionary
 
 
+func get_usage(_action: String) -> String:
+	return ""
+
+
 func _initialize() -> void:
-	var args := OS.get_cmdline_user_args()
+	quit(_run(OS.get_cmdline_user_args()))
 
-	var action_candidates := get_actions()
-	for arg_index in range(args.size()):
-		var arg = args[arg_index]
 
-		if not action_candidates.has(arg):
-			push_error("Unknown action \"%s\"" % [arg])
-			break
+func _run(args: PackedStringArray) -> int:
+	var actions := get_actions()
+	for index in range(args.size()):
+		var name := args[index]
+		if not actions.has(name):
+			printerr("Error: ", 'Unknown action "%s". Available actions: %s.' % [name, ", ".join(actions.keys())])
+			return 1
 
-		var action = action_candidates[arg]
-
+		var action: Variant = actions[name]
 		if action is Dictionary:
-			action_candidates = action
+			actions = action
 			continue
+		if not action is Callable:
+			printerr("Error: ", 'Invalid handler for action "%s". Expected a callable or subcommands.' % name)
+			return 1
 
-		elif action is Callable:
-			_execute_action(action, args.slice(arg_index + 1))
-			break
+		var params := args.slice(index + 1)
+		var maximum: int = action.get_argument_count()
+		var minimum := _get_callable_required_arg_count(action)
+		if minimum < 0:
+			minimum = maximum
+		if params.size() < minimum or params.size() > maximum:
+			var expected := str(maximum) if minimum == maximum else "%d to %d" % [minimum, maximum]
+			var noun := "argument" if maximum == 1 and minimum == 1 else "arguments"
+			printerr("Error: ", 'Action "%s" expects %s %s, got %d.%s' % [name, expected, noun, params.size(), get_usage(name)])
+			return 1
+		var result: Variant = action.callv(params)
+		return 1 if result is int and result != OK else 0
 
-		else:
-			push_error("Expected action to be a Callable or Dictionary! Got %s" % [action])
-			break
-
-
-func _execute_action(action: Callable, args: Array) -> void:
-	if _assert_args_match_signature(action, args):
-		action.callv(args)
-
-
-## Returns whether the assertion passed
-static func _assert_args_match_signature(callable: Callable, args: Array) -> bool:
-	var min_arg_count := _get_callable_required_arg_count(callable)
-	var max_arg_count := callable.get_argument_count()
-
-	var arg_count: int = args.size()
-
-	if arg_count < min_arg_count or max_arg_count < arg_count:
-		push_error("%s expected %s to %s args but got %s!" % [callable, min_arg_count, max_arg_count, arg_count])
-		return false
-
-	return true
+	printerr("Error: ", "Missing action. Available actions: %s." % ", ".join(actions.keys()))
+	return 1
 
 
 static func _get_callable_required_arg_count(callable: Callable) -> int:

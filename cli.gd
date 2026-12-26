@@ -10,7 +10,7 @@ const Retrieve = preload("./src/actions/retrieve.gd")
 func get_actions() -> Dictionary:
     return {
         "inspect": _inspect,
-        "list_dependencies": func(): print("\n".join(List.list_dependencies())),
+        "list_dependencies": _list_dependencies,
         "list_manifests": func(): print("\n".join(List.list_manifests())),
         "list_found": func(): print("\n".join(List.list_found())),
         "resolve": Resolve.resolve,
@@ -18,12 +18,32 @@ func get_actions() -> Dictionary:
     }
 
 
-static func _inspect(path: StringName) -> void:
+static func _list_dependencies() -> Error:
+    var dependencies: Variant = List.list_dependencies()
+    if dependencies == null:
+        return ERR_INVALID_DATA
+    print("\n".join(dependencies))
+    return OK
+
+
+static func _inspect(path: StringName) -> Error:
     var result := Inspect.inspect(path)
 
-    if not result is Array or result.is_empty():
+    if result == null:
+        return ERR_INVALID_DATA
+    if result.is_empty():
         print("No dependencies found.")
-        return
+        return OK
 
     for dependency in result:
         print(dependency)
+    return OK
+
+
+func get_usage(action: String) -> String:
+    match action:
+        "inspect":
+            return " Usage: inspect <manifest-path>"
+        "retrieve":
+            return " Usage: retrieve <id> <git-url>"
+    return ""
