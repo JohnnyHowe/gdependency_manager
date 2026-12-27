@@ -1,19 +1,10 @@
-const Dependency := preload("../model/dependency.gd")
-const Inspect := preload("./inspect.gd")
+## Discovers manifests and addon directories in the configured search paths.
+
 const Configuration := preload("../../configuration.gd")
 
 
-static func list_dependencies() -> Variant:
-    var result :Array[Dependency] = []
-    for path in list_manifests():
-        var dependencies := Inspect.inspect(path)
-        if not dependencies is Array:
-            return null
-        result.append_array(dependencies)
-    return result
-
-
-static func list_manifests() -> Array[String]:
+## Returns existing manifest paths, starting with the project root and then immediate addons.
+static func find_manifests() -> Array[String]:
     var paths: Array[String] = []
 
     if FileAccess.file_exists(Configuration.MANIFEST_FILE_NAME):
@@ -33,7 +24,8 @@ static func list_manifests() -> Array[String]:
     return paths
 
 
-static func list_found() -> Array[String]:
+## Returns immediate subdirectory names, including addons without manifests.
+static func find_installed() -> Array[String]:
     var paths: Array[String] = []
     for dir in Configuration.ADDON_FOLDERS:
         if not DirAccess.dir_exists_absolute(dir):
